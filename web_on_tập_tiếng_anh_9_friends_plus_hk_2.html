@@ -1,0 +1,334 @@
+// ====== DATA: 20 questions (Friends Plus – định hướng HK2, lớp 9) ======
+// 12 câu trắc nghiệm, 8 câu word formation
+const QUESTIONS = /** @type {(McqQ|WordQ)[]} */ ([
+  // Grammar & Use of English (MCQ)
+  { type: "mcq", id: "q1", prompt: "Choose the correct option: If we _____ harder, we will finish the project on time.", options: ["will work", "worked", "work", "are working"], answerIndex: 2 },
+  { type: "mcq", id: "q2", prompt: "Reported speech: Lan said she _____ the test the next day.", options: ["takes", "would take", "will take", "took"], answerIndex: 1 },
+  { type: "mcq", id: "q3", prompt: "Passive voice: The bicycles _____ by students every day.", options: ["use", "are used", "were used", "used"], answerIndex: 1 },
+  { type: "mcq", id: "q4", prompt: "Relative clauses: The boy _____ won the prize is in class 9A.", options: ["which", "who", "whom", "whose"], answerIndex: 1 },
+  { type: "mcq", id: "q5", prompt: "Choose the best answer: We should _____ plastic bags to protect the environment.", options: ["reuse", "reusing", "to reuse", "reused"], answerIndex: 0 },
+  { type: "mcq", id: "q6", prompt: "Prepositions & phrases: Mai is keen _____ learning foreign languages.", options: ["of", "for", "on", "to"], answerIndex: 2 },
+  { type: "mcq", id: "q7", prompt: "Choose the correct option: The film was so _____ that we watched it twice.", options: ["interest", "interested", "interesting", "interests"], answerIndex: 2 },
+  { type: "mcq", id: "q8", prompt: "Conditional II: If I _____ more free time, I would join the English club.", options: ["have", "had", "will have", "am having"], answerIndex: 1 },
+  { type: "mcq", id: "q9", prompt: "Modal verbs: Students _____ wear uniforms at school.", options: ["have", "must", "could", "would"], answerIndex: 1 },
+  { type: "mcq", id: "q10", prompt: "Choose the correct word: My hometown has changed a lot _____ the last ten years.", options: ["for", "since", "during", "over"], answerIndex: 3 },
+  { type: "mcq", id: "q11", prompt: "Vocabulary: Tourism & travel — Which word completes the sentence? We booked a room at a beach _____ for our summer holiday.", options: ["resort", "resource", "receipt", "research"], answerIndex: 0 },
+  { type: "mcq", id: "q12", prompt: "Communication: Choose the best reply — 'Would you mind opening the window?' — '_____.'", options: ["Yes, I do", "Not at all", "I mind", "Close it, please"], answerIndex: 1 },
+
+  // Word formation (write the correct form)
+  { type: "word", id: "q13", base: "invent", sentence: "The ____ of smartphones has changed the way we communicate.", accept: ["invention"] },
+  { type: "word", id: "q14", base: "decide", sentence: "After a long discussion, they finally made a ____.", accept: ["decision"] },
+  { type: "word", id: "q15", base: "protect", sentence: "We should wear helmets for our own ____.", accept: ["protection"] },
+  { type: "word", id: "q16", base: "economy", sentence: "Tourism is very important for the local ____ development.", accept: ["economic"] },
+  { type: "word", id: "q17", base: "create", sentence: "The designer is very ____ and always has new ideas.", accept: ["creative"] },
+  { type: "word", id: "q18", base: "comfort", sentence: "The hotel room was clean and very ____.", accept: ["comfortable"] },
+  { type: "word", id: "q19", base: "friend", sentence: "Our teachers are helpful and ____ to students.", accept: ["friendly"] },
+  { type: "word", id: "q20", base: "success", sentence: "Hard work is the key to ____ in learning English.", accept: ["success"] },
+]);
+
+// ====== Utility functions ======
+const normalize = (s) => (s || "").trim().toLowerCase();
+const formatDateTime = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+// ====== UI Components ======
+const Field = ({ label, children }) => (
+  <label className="block mb-4">
+    <span className="block text-sm font-medium text-gray-700 mb-1">{label}</span>
+    {children}
+  </label>
+);
+
+const Card = ({ children, className = "" }) => (
+  <div className={`bg-white rounded-2xl shadow-lg p-6 ${className}`}>{children}</div>
+);
+
+const Button = ({ children, onClick, type = "button", disabled }) => (
+  <button
+    type={type}
+    onClick={onClick}
+    disabled={disabled}
+    className={`px-4 py-2 rounded-2xl border text-sm font-semibold shadow-sm hover:shadow transition active:scale-[0.99] ${
+      disabled
+        ? "bg-gray-200 text-gray-400 border-gray-200 cursor-not-allowed"
+        : "bg-black text-white border-black"
+    }`}
+  >
+    {children}
+  </button>
+);
+
+// ====== Main App ======
+export default function English9FriendsPlusHK2() {
+  const [fullName, setFullName] = useState("");
+  const [klass, setKlass] = useState("");
+  const [started, setStarted] = useState(false);
+  const [answers, setAnswers] = useState({}); // id -> value (string or index)
+  const [submitted, setSubmitted] = useState(false);
+
+  const allAnswered = useMemo(() => {
+    return QUESTIONS.every((q) => {
+      const v = answers[q.id];
+      return q.type === "mcq" ? typeof v === "number" : normalize(v).length > 0;
+    });
+  }, [answers]);
+
+  const results = useMemo(() => {
+    if (!submitted) return null;
+    let correct = 0;
+    const detail = QUESTIONS.map((q, i) => {
+      if (q.type === "mcq") {
+        const studentIdx = answers[q.id];
+        const isCorrect = studentIdx === q.answerIndex;
+        if (isCorrect) correct++;
+        return {
+          id: q.id,
+          number: i + 1,
+          type: q.type,
+          prompt: q.prompt,
+          student: typeof studentIdx === "number" ? q.options[studentIdx] : "",
+          correctAns: q.options[q.answerIndex],
+          isCorrect,
+        };
+      } else {
+        const studentText = normalize(answers[q.id] || "");
+        const isCorrect = q.accept.map(normalize).includes(studentText);
+        if (isCorrect) correct++;
+        return {
+          id: q.id,
+          number: i + 1,
+          type: q.type,
+          prompt: q.sentence,
+          student: answers[q.id] || "",
+          correctAns: q.accept[0],
+          isCorrect,
+        };
+      }
+    });
+    const score = Math.round((correct / QUESTIONS.length) * 10 * 10) / 10; // điểm 0–10, 0.1 lẻ
+    return { correct, score, detail };
+  }, [submitted, answers]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!allAnswered) {
+      alert("Vui lòng trả lời tất cả câu hỏi trước khi nộp.");
+      return;
+    }
+    setSubmitted(true);
+    // Lưu cục bộ lịch sử làm bài
+    const attempt = {
+      time: formatDateTime(new Date()),
+      name: fullName,
+      class: klass,
+      answers,
+    };
+    try {
+      const key = "eng9_fplus_hk2_attempts";
+      const prev = JSON.parse(localStorage.getItem(key) || "[]");
+      prev.push(attempt);
+      localStorage.setItem(key, JSON.stringify(prev));
+    } catch {}
+  };
+
+  const resetQuiz = () => {
+    setAnswers({});
+    setSubmitted(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const sendEmail = () => {
+    if (!results) return;
+    const { score, detail } = results;
+    const lines = [
+      `Họ tên: ${fullName}`,
+      `Lớp: ${klass}`,
+      `Thời gian: ${formatDateTime(new Date())}`,
+      `Điểm: ${score}/10`,
+      "",
+      "Kết quả chi tiết:",
+      ...detail.map((d) => `Câu ${d.number}: ${d.isCorrect ? "ĐÚNG" : "SAI"} | Trả lời: ${d.student || "(trống)"} | Đáp án: ${d.correctAns}`),
+    ];
+    const body = encodeURIComponent(lines.join("\n"));
+    const subject = encodeURIComponent(
+      `[KQ] ${fullName} - ${klass} | Ôn tập TA 9 Friends Plus (HK2)`
+    );
+    // Mở email client người dùng để gửi tới địa chỉ đã chỉ định
+    window.location.href = `mailto:trangianam173@gmail.com?subject=${subject}&body=${body}`;
+  };
+
+  // ====== Render ======
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-sky-50 to-white text-gray-900">
+      <header className="max-w-4xl mx-auto p-6">
+        <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Ôn tập Tiếng Anh 9 (Friends Plus) – HK2</h1>
+        <p className="text-sm text-gray-600 mt-1">Bộ đề 20 câu (trắc nghiệm + word formation). Nhập họ tên & lớp để bắt đầu.</p>
+      </header>
+
+      <main className="max-w-4xl mx-auto p-6">
+        {!started ? (
+          <Card>
+            <div className="grid md:grid-cols-2 gap-4">
+              <Field label="Họ và tên">
+                <input
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full rounded-xl border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
+                  placeholder="VD: Nguyễn Văn A"
+                />
+              </Field>
+              <Field label="Lớp">
+                <input
+                  value={klass}
+                  onChange={(e) => setKlass(e.target.value)}
+                  className="w-full rounded-xl border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
+                  placeholder="VD: 9A1"
+                />
+              </Field>
+            </div>
+            <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
+              <span>• Dựa theo chương trình GDPT 2018 – bộ sách Friends Plus</span>
+              <span>• Điểm tối đa: 10</span>
+            </div>
+            <div className="mt-6">
+              <Button
+                onClick={() => setStarted(true)}
+                disabled={!fullName.trim() || !klass.trim()}
+              >
+                Bắt đầu làm bài
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            <Card className="mb-6">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <div className="font-semibold">Thí sinh: {fullName || "(chưa nhập)"}</div>
+                  <div className="text-sm text-gray-600">Lớp: {klass || "(chưa nhập)"}</div>
+                </div>
+                <div className="text-sm text-gray-500">Tổng số câu: {QUESTIONS.length}</div>
+              </div>
+            </Card>
+
+            {QUESTIONS.map((q, idx) => (
+              <Card key={q.id} className="mb-4">
+                <div className="flex items-start gap-3">
+                  <div className="shrink-0 w-8 h-8 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold">
+                    {idx + 1}
+                  </div>
+                  <div className="flex-1">
+                    {q.type === "mcq" ? (
+                      <div>
+                        <p className="font-medium mb-3">{q.prompt}</p>
+                        <div className="grid sm:grid-cols-2 gap-2">
+                          {q.options.map((opt, i) => {
+                            const chosen = answers[q.id];
+                            // màu khi đã nộp: xanh/đỏ
+                            const showState = submitted;
+                            const isCorrect = i === q.answerIndex;
+                            const isChosen = chosen === i;
+                            const base = "border rounded-xl p-3 cursor-pointer transition";
+                            let cls = "";
+                            if (showState) {
+                              if (isChosen && isCorrect) cls = "border-green-500 bg-green-50";
+                              else if (isChosen && !isCorrect) cls = "border-red-500 bg-red-50";
+                              else if (isCorrect) cls = "border-green-300";
+                              else cls = "border-gray-200";
+                            } else {
+                              cls = isChosen ? "border-black bg-gray-50" : "border-gray-200 hover:border-black";
+                            }
+                            return (
+                              <label key={i} className={`${base} ${cls}`}>
+                                <input
+                                  type="radio"
+                                  name={q.id}
+                                  className="mr-2"
+                                  checked={answers[q.id] === i}
+                                  onChange={() => !submitted && setAnswers((a) => ({ ...a, [q.id]: i }))}
+                                />
+                                {opt}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <p className="font-medium mb-3">
+                          {q.sentence.replace("____", "_____")}
+                          <span className="ml-2 text-xs text-gray-500">(base: {q.base})</span>
+                        </p>
+                        <input
+                          type="text"
+                          value={answers[q.id] || ""}
+                          onChange={(e) => !submitted && setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
+                          className={`w-full rounded-xl border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black ${
+                            submitted
+                              ? q.accept.map(normalize).includes(normalize(answers[q.id] || ""))
+                                ? "border-green-500 bg-green-50"
+                                : "border-red-500 bg-red-50"
+                              : "border-gray-300"
+                          }`}
+                          placeholder="Điền từ đúng (dạng từ)"
+                        />
+                        {submitted && (
+                          <div className="mt-2 text-sm">
+                            {normalize(answers[q.id] || "") === q.accept[0]
+                              ? <span className="text-green-600">✔ Đúng</span>
+                              : (
+                                <span>
+                                  <span className="text-red-600 font-semibold">✘ Sai</span>
+                                  <span className="ml-2 text-gray-700">Đáp án: <span className="font-semibold">{q.accept[0]}</span></span>
+                                </span>
+                              )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </Card>
+            ))}
+
+            {!submitted ? (
+              <div className="flex items-center gap-3 sticky bottom-4 bg-white/80 backdrop-blur p-3 rounded-2xl border shadow w-fit ml-auto">
+                <span className="text-sm text-gray-600">{allAnswered ? "Đã hoàn tất câu trả lời" : "Còn câu chưa trả lời"}</span>
+                <Button type="submit" disabled={!allAnswered}>Nộp bài</Button>
+              </div>
+            ) : (
+              <Card>
+                <h2 className="text-xl font-extrabold mb-2">KẾT QUẢ</h2>
+                {results && (
+                  <>
+                    <div className="text-lg font-semibold">Điểm: {results.score}/10</div>
+                    <div className="text-sm text-gray-600 mb-4">Số câu đúng: {results.correct}/{QUESTIONS.length}</div>
+                    <div className="space-y-2">
+                      {results.detail.map((d) => (
+                        <div key={d.id} className={`p-3 rounded-xl border ${d.isCorrect ? "border-green-300 bg-green-50" : "border-red-300 bg-red-50"}`}>
+                          <div className="text-sm"><span className="font-semibold">Câu {d.number}:</span> {d.type === 'mcq' ? d.prompt : d.prompt}</div>
+                          <div className="text-sm">Trả lời của HS: <span className="font-medium">{d.student || "(trống)"}</span></div>
+                          <div className="text-sm">Đáp án đúng: <span className="font-medium">{d.correctAns}</span></div>
+                          <div className="text-sm">Kết quả: {d.isCorrect ? <span className="text-green-700 font-semibold">ĐÚNG</span> : <span className="text-red-700 font-semibold">SAI</span>}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 flex items-center gap-3">
+                      <Button onClick={resetQuiz}>Làm lại</Button>
+                      <Button onClick={sendEmail}>Gửi kết quả về email</Button>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2">* Nút "Gửi kết quả" sẽ mở ứng dụng email trên thiết bị để gửi tới địa chỉ: trangianam173@gmail.com.</p>
+                  </>
+                )}
+              </Card>
+            )}
+          </form>
+        )}
+      </main>
+
+      <footer className="max-w-4xl mx-auto p-6 text-xs text-gray-500 text-center">
+        © {new Date().getFullYear()} – Bài ôn tập TA 9 (Friends Plus) – HK2. Thiết kế bởi giáo viên.
+      </footer>
+    </div>
+  );
+}
